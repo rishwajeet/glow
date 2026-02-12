@@ -1,0 +1,22 @@
+# Generated files
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+.build/
+
+# SPM
+.swiftpm/
+Package.resolved
+
+# macOS
+.DS_Store
+*.xcuserstate
+
+# Xcode
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xccheckout
+*.moved-aside
