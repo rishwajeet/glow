@@ -4,7 +4,7 @@ import MarkdownUI
 struct MarkdownDetailView: View {
     let viewModel: DocumentViewModel
     @Binding var showTOC: Bool
-    @State private var scrollProxy: ScrollViewProxy?
+    @Binding var scrollTarget: String?
     @Environment(AppState.self) private var appState
     @Environment(\.openURL) private var openURL
 
@@ -29,6 +29,7 @@ struct MarkdownDetailView: View {
                         Markdown(section.content)
                             .markdownTheme(.gitHub)
                             .textSelection(.enabled)
+                            .font(.system(size: appState.fontSize))
                             .padding(.horizontal, 40)
                             .padding(.vertical, 8)
                             .id(section.headingID ?? section.id)
@@ -40,14 +41,14 @@ struct MarkdownDetailView: View {
                 }
                 .padding(.vertical, 20)
             }
-            .onAppear { scrollProxy = proxy }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .scrollToHeading)) { notification in
-            if let headingID = notification.object as? String {
-                withAnimation {
-                    scrollProxy?.scrollTo(headingID, anchor: .top)
+            .onChange(of: scrollTarget) { _, target in
+                if let target {
+                    withAnimation {
+                        proxy.scrollTo(target, anchor: .top)
+                    }
+                    scrollTarget = nil
+                    showTOC = false
                 }
-                showTOC = false
             }
         }
     }
@@ -63,7 +64,9 @@ struct MarkdownDetailView: View {
                 Text("You don't have permission to read this file.")
             case .binaryFile:
                 Text("Glow can only display text-based Markdown files.")
-            default:
+            case .encodingError:
+                Text("The file is not valid UTF-8 text.")
+            case .readFailed:
                 Text("Try opening the file again.")
             }
         }
@@ -76,10 +79,4 @@ struct MarkdownDetailView: View {
         }
         openURL(url)
     }
-}
-
-// MARK: - Notification for TOC scroll
-
-extension Notification.Name {
-    static let scrollToHeading = Notification.Name("scrollToHeading")
 }

@@ -1,14 +1,16 @@
 import Foundation
 
 struct FileNode: Identifiable, Hashable {
-    let id: URL
-    let name: String
+    var id: URL { url }
+    var name: String { url.lastPathComponent }
     let url: URL
     let isDirectory: Bool
     let children: [FileNode]?
 
     static func buildTree(at root: URL) -> [FileNode] {
         let fm = FileManager.default
+        let rootResolved = root.resolvingSymlinksInPath()
+
         guard let contents = try? fm.contentsOfDirectory(
             at: root,
             includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
@@ -21,7 +23,6 @@ struct FileNode: Identifiable, Hashable {
         for url in contents.sorted(by: { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }) {
             // Resolve symlinks and verify path stays within root
             let resolved = url.resolvingSymlinksInPath()
-            let rootResolved = root.resolvingSymlinksInPath()
             guard resolved.path.hasPrefix(rootResolved.path) else { continue }
 
             let resourceValues = try? url.resourceValues(forKeys: [.isDirectoryKey])
@@ -29,11 +30,8 @@ struct FileNode: Identifiable, Hashable {
 
             if isDir {
                 let childNodes = buildTree(at: url)
-                // Only include directories that contain .md files (directly or nested)
                 if !childNodes.isEmpty {
                     nodes.append(FileNode(
-                        id: url,
-                        name: url.lastPathComponent,
                         url: url,
                         isDirectory: true,
                         children: childNodes
@@ -41,8 +39,6 @@ struct FileNode: Identifiable, Hashable {
                 }
             } else if isMarkdownFile(url) {
                 nodes.append(FileNode(
-                    id: url,
-                    name: url.lastPathComponent,
                     url: url,
                     isDirectory: false,
                     children: nil

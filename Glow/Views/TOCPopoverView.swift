@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TOCPopoverView: View {
     let headings: [HeadingInfo]
+    @Binding var scrollTarget: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -16,10 +17,7 @@ struct TOCPopoverView: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(headings) { heading in
                         Button {
-                            NotificationCenter.default.post(
-                                name: .scrollToHeading,
-                                object: heading.id
-                            )
+                            scrollTarget = heading.id
                         } label: {
                             Text(heading.text)
                                 .font(fontForLevel(heading.level))
@@ -32,10 +30,6 @@ struct TOCPopoverView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .background {
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.accentColor.opacity(0.001)) // Hit target
-                        }
                     }
                 }
                 .padding(.vertical, 8)

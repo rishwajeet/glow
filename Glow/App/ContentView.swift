@@ -4,11 +4,10 @@ struct ContentView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = DocumentViewModel()
     @State private var showTOC = false
+    @State private var scrollTarget: String?
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     var body: some View {
-        @Bindable var state = appState
-
         NavigationSplitView(columnVisibility: $columnVisibility) {
             if appState.rootFolder != nil {
                 FileTreeView(viewModel: viewModel)
@@ -21,7 +20,11 @@ struct ContentView: View {
             }
         } detail: {
             if viewModel.error != nil || !viewModel.document.rawContent.isEmpty {
-                MarkdownDetailView(viewModel: viewModel, showTOC: $showTOC)
+                MarkdownDetailView(
+                    viewModel: viewModel,
+                    showTOC: $showTOC,
+                    scrollTarget: $scrollTarget
+                )
             } else {
                 ContentUnavailableView(
                     "Select a File",
@@ -40,8 +43,11 @@ struct ContentView: View {
                     }
                     .keyboardShortcut("t", modifiers: .command)
                     .popover(isPresented: $showTOC) {
-                        TOCPopoverView(headings: viewModel.document.headings)
-                            .frame(width: 280, height: 400)
+                        TOCPopoverView(
+                            headings: viewModel.document.headings,
+                            scrollTarget: $scrollTarget
+                        )
+                        .frame(width: 280, height: 400)
                     }
                 }
 

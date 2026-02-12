@@ -63,7 +63,6 @@ final class DocumentViewModel {
         error = nil
         isLoading = true
 
-        // Set up file watcher for live reload
         fileWatcher?.stop()
         fileWatcher = FileWatcher(target: .file(url)) { [weak self] in
             self?.reloadCurrentFile()
@@ -107,7 +106,6 @@ final class DocumentViewModel {
         do {
             let data = try Data(contentsOf: url)
 
-            // Check for binary file (null bytes in first 8KB)
             let checkRange = data.prefix(8192)
             if checkRange.contains(0) {
                 error = .binaryFile
@@ -121,8 +119,7 @@ final class DocumentViewModel {
                 return
             }
 
-            let headings = extractHeadings(from: content)
-            let sections = splitIntoSections(content: content, headings: headings)
+            let (headings, sections) = parseDocument(content)
             let words = content.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
             let readingTime = max(1, words / 200)
 
@@ -141,89 +138,102 @@ final class DocumentViewModel {
         }
     }
 
-    // MARK: - Heading Extraction (inline MarkupWalker)
+    // MARK: - Unified AST-based parsing
 
-    private func extractHeadings(from content: String) -> [HeadingInfo] {
+    /// Uses swift-markdown's AST to extract headings AND determine section boundaries.
+    /// This avoids the mismatch between AST heading detection and line-based splitting
+    /// (e.g., headings inside code fences are correctly ignored by the AST parser).
+    private func parseDocument(_ content: String) -> ([HeadingInfo], [MarkdownSection]) {
         let doc = Document(parsing: content)
         var headings: [HeadingInfo] = []
-        var index = 0
+        var sections: [MarkdownSection] = []
+
+        // Find H1/H2 heading positions using AST source ranges
+        struct SplitPoint {
+            let headingIndex: Int
+            let line: Int // 1-based line number from AST
+        }
+
+        var splitPoints: [SplitPoint] = []
+        var headingIndex = 0
 
         for child in doc.children {
             if let heading = child as? Heading {
                 let text = heading.plainText
-                let id = "heading-\(index)"
+                let id = "heading-\(headingIndex)"
                 headings.append(HeadingInfo(
                     id: id,
                     text: text,
                     level: heading.level,
-                    sectionIndex: index
+                    sectionIndex: headingIndex
                 ))
-                index += 1
-            }
-        }
-        return headings
-    }
 
-    // MARK: - Chunked Section Splitting
-
-    private func splitIntoSections(content: String, headings: [HeadingInfo]) -> [MarkdownSection] {
-        let lines = content.components(separatedBy: "\n")
-        var sections: [MarkdownSection] = []
-        var currentLines: [String] = []
-        var currentHeadingID: String? = nil
-        var sectionIndex = 0
-        var headingIndex = 0
-
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            let isH1orH2 = trimmed.hasPrefix("# ") || trimmed.hasPrefix("## ")
-
-            if isH1orH2 && !currentLines.isEmpty {
-                // Flush previous section
-                let content = currentLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-                if !content.isEmpty {
-                    sections.append(MarkdownSection(
-                        id: "section-\(sectionIndex)",
-                        content: content,
-                        headingID: currentHeadingID
+                // Only split on H1 and H2 for chunked rendering
+                if heading.level <= 2, let range = heading.range {
+                    splitPoints.append(SplitPoint(
+                        headingIndex: headingIndex,
+                        line: range.lowerBound.line
                     ))
-                    sectionIndex += 1
                 }
-                currentLines = []
-                currentHeadingID = headingIndex < headings.count ? headings[headingIndex].id : nil
-                headingIndex += 1
-            } else if isH1orH2 && currentLines.isEmpty {
-                currentHeadingID = headingIndex < headings.count ? headings[headingIndex].id : nil
+
                 headingIndex += 1
             }
-
-            currentLines.append(line)
         }
 
-        // Flush remaining
-        let remaining = currentLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !remaining.isEmpty {
-            sections.append(MarkdownSection(
-                id: "section-\(sectionIndex)",
-                content: remaining,
-                headingID: currentHeadingID
-            ))
+        // Split content into sections at H1/H2 boundaries
+        let lines = content.components(separatedBy: "\n")
+
+        if splitPoints.isEmpty {
+            // No H1/H2 headings — single section
+            let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                sections.append(MarkdownSection(
+                    id: "section-0",
+                    content: content,
+                    headingID: nil
+                ))
+            }
+        } else {
+            // Build sections from split points (lines are 0-indexed, AST is 1-indexed)
+            for (i, point) in splitPoints.enumerated() {
+                let startLine = point.line - 1 // Convert to 0-indexed
+                let endLine: Int
+                if i + 1 < splitPoints.count {
+                    endLine = splitPoints[i + 1].line - 1
+                } else {
+                    endLine = lines.count
+                }
+
+                // Content before first heading goes into its own section
+                if i == 0 && startLine > 0 {
+                    let preContent = lines[0..<startLine].joined(separator: "\n")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !preContent.isEmpty {
+                        sections.append(MarkdownSection(
+                            id: "section-pre",
+                            content: preContent,
+                            headingID: nil
+                        ))
+                    }
+                }
+
+                let sectionContent = lines[startLine..<endLine].joined(separator: "\n")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !sectionContent.isEmpty {
+                    sections.append(MarkdownSection(
+                        id: "section-\(i)",
+                        content: sectionContent,
+                        headingID: headings[point.headingIndex].id
+                    ))
+                }
+            }
         }
 
-        // If no sections were created (no H1/H2), treat entire content as one section
-        if sections.isEmpty && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            sections.append(MarkdownSection(
-                id: "section-0",
-                content: content,
-                headingID: nil
-            ))
-        }
-
-        return sections
+        return (headings, sections)
     }
 }
 
-// Markdown (swift-markdown) helper
+// swift-markdown helper
 private extension Heading {
     var plainText: String {
         var result = ""
