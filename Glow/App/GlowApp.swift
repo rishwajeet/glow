@@ -35,15 +35,6 @@ struct GlowApp: App {
     }
 
     private func openFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.message = "Choose a folder containing Markdown files"
-        panel.prompt = "Open"
-
-        if panel.runModal() == .OK, let url = panel.url {
-            appState.openFolder(url)
-        }
+        appState.showOpenPanel()
     }
 }

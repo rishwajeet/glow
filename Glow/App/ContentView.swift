@@ -12,11 +12,7 @@ struct ContentView: View {
             if appState.rootFolder != nil {
                 FileTreeView(viewModel: viewModel)
             } else {
-                ContentUnavailableView(
-                    "No Folder Open",
-                    systemImage: "folder",
-                    description: Text("Open a folder with \u{2318}O to browse Markdown files")
-                )
+                sidebarEmptyState
             }
         } detail: {
             if viewModel.error != nil || !viewModel.document.rawContent.isEmpty {
@@ -26,11 +22,7 @@ struct ContentView: View {
                     scrollTarget: $scrollTarget
                 )
             } else {
-                ContentUnavailableView(
-                    "Select a File",
-                    systemImage: "doc.text",
-                    description: Text("Choose a Markdown file from the sidebar")
-                )
+                detailEmptyState
             }
         }
         .toolbar {
@@ -71,6 +63,62 @@ struct ContentView: View {
             handleDrop(providers)
         }
     }
+
+    // MARK: - Empty States
+
+    private var sidebarEmptyState: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "folder.badge.plus")
+                .font(.system(size: 40))
+                .foregroundStyle(.tertiary)
+            Text("No Folder Open")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+            Button("Open Folder...") {
+                appState.showOpenPanel()
+            }
+            .controlSize(.large)
+            Text("or drag a folder here")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var detailEmptyState: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "doc.richtext")
+                .font(.system(size: 56, weight: .thin))
+                .foregroundStyle(.quaternary)
+            if appState.rootFolder != nil {
+                Text("Select a Markdown file")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                Text("Choose a file from the sidebar to preview it")
+                    .font(.callout)
+                    .foregroundStyle(.tertiary)
+            } else {
+                Text("Open a folder to get started")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                Button("Open Folder...") {
+                    appState.showOpenPanel()
+                }
+                .controlSize(.large)
+                .padding(.top, 4)
+                Text("or drop a folder anywhere")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Drop
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }

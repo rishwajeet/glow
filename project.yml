@@ -20,6 +20,9 @@ packages:
   MarkdownUI:
     url: https://github.com/gonzalezreal/swift-markdown-ui
     from: "2.4.1"
+  NetworkImage:
+    url: https://github.com/gonzalezreal/NetworkImage
+    from: "6.0.0"
   HighlightSwift:
     url: https://github.com/appstefan/HighlightSwift
     from: "1.1.0"
@@ -65,11 +68,14 @@ targets:
         PRODUCT_NAME: Glow
         SWIFT_EMIT_LOC_STRINGS: YES
         ENABLE_PREVIEWS: YES
+        ENABLE_HARDENED_RUNTIME: YES
     dependencies:
       - package: SwiftMarkdown
         product: Markdown
       - package: MarkdownUI
         product: MarkdownUI
+      - package: NetworkImage
+        product: NetworkImage
       - package: HighlightSwift
         product: HighlightSwift
 

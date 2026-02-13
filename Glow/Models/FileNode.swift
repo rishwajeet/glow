@@ -48,6 +48,18 @@ struct FileNode: Identifiable, Hashable {
         return nodes
     }
 
+    static func flattenFiles(_ nodes: [FileNode]) -> [FileNode] {
+        var result: [FileNode] = []
+        for node in nodes {
+            if node.isDirectory, let children = node.children {
+                result.append(contentsOf: flattenFiles(children))
+            } else {
+                result.append(node)
+            }
+        }
+        return result
+    }
+
     private static func isMarkdownFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
         return ["md", "markdown", "mdown", "mkd"].contains(ext)

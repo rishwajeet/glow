@@ -12,6 +12,8 @@ Package.resolved
 # macOS
 .DS_Store
 *.xcuserstate
+.Trashes
+._*
 
 # Xcode
 *.pbxuser
@@ -20,3 +22,11 @@ Package.resolved
 *.perspectivev3
 *.xccheckout
 *.moved-aside
+*.xcscmblueprint
+*.hmap
+
+# Archives & distribution
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive

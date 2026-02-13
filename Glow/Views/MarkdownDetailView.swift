@@ -30,8 +30,8 @@ struct MarkdownDetailView: View {
                             .markdownTheme(.gitHub)
                             .textSelection(.enabled)
                             .font(.system(size: appState.fontSize))
-                            .padding(.horizontal, 40)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 48)
+                            .padding(.vertical, 10)
                             .id(section.headingID ?? section.id)
                             .environment(\.openURL, OpenURLAction { url in
                                 handleURL(url)
@@ -39,11 +39,13 @@ struct MarkdownDetailView: View {
                             })
                     }
                 }
-                .padding(.vertical, 20)
+                .frame(maxWidth: 780)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
             }
             .onChange(of: scrollTarget) { _, target in
                 if let target {
-                    withAnimation {
+                    withAnimation(.easeInOut(duration: 0.3)) {
                         proxy.scrollTo(target, anchor: .top)
                     }
                     scrollTarget = nil
