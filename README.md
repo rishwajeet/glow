@@ -28,7 +28,7 @@ A native macOS Markdown viewer built with SwiftUI. Open a folder, browse your fi
 ## Build
 
 ```bash
-git clone https://github.com/mrishwajeetsingh/glow.git
+git clone https://github.com/rishwajeet/glow.git
 cd glow
 xcodegen generate
 open Glow.xcodeproj
@@ -37,6 +37,8 @@ open Glow.xcodeproj
 Then hit Cmd+R in Xcode.
 
 ## Install
+
+Glow is currently distributed as source. Build locally using Xcode; there is no packaged release in this repository yet.
 
 To run Glow without Xcode open:
 
